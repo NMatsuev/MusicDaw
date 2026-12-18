@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, CLIENT_ID } from '../api/client.js';
 import { engine } from '../audio/AudioEngine.js';
 import { ProjectProvider, useProjectDispatch, useProjectRef, useProjectState } from '../context/ProjectContext.jsx';
-import { UiProvider, useUi } from '../context/UiContext.jsx';
+import { LAYOUT_DEFAULTS, UiProvider, saveLayout, useUi } from '../context/UiContext.jsx';
 import { usePlayback } from '../hooks/usePlayback.js';
 import { useSave } from '../hooks/useSave.js';
 import { TransportBar } from '../components/TransportBar.jsx';
@@ -14,6 +14,7 @@ import { SynthPanel } from '../components/SynthPanel.jsx';
 import { EffectsPanel } from '../components/EffectsPanel.jsx';
 import { SamplesLibrary } from '../components/SamplesLibrary.jsx';
 import { FreesoundPanel } from '../components/FreesoundPanel.jsx';
+import { Splitter } from '../components/Splitter.jsx';
 
 const TABS = [['synth', 'Синтезатор'], ['effects', 'Эффекты'], ['samples', 'Файлы'], ['freesound', 'Freesound']];
 
@@ -27,7 +28,9 @@ function WorkspaceInner() {
   const save = useSave();
   const [status, setStatus] = useState('loading'); // loading | ready | error
   const [error, setError] = useState('');
+  const gridRef = useRef(null);
 
+  useEffect(() => { saveLayout({ sideW: ui.sideW, pianoH: ui.pianoH, leftW: ui.leftW }); }, [ui.sideW, ui.pianoH, ui.leftW]);
   // связь аудио-движка с актуальной моделью и состоянием интерфейса
   useEffect(() => {
     engine.bind({
@@ -111,7 +114,7 @@ function WorkspaceInner() {
   return (
     <div className="workspace">
       <TransportBar onSave={save} />
-      <div className="ws-grid">
+      <div className="ws-grid" ref={gridRef} style={{ '--side-w': `${ui.sideW}px`, '--piano-h': `${ui.pianoH}px` }}>
         <section className="ws-timeline" aria-label="Таймлайн"><Timeline /></section>
         <aside className="ws-side">
           <div className="tabs" role="tablist">
@@ -128,6 +131,12 @@ function WorkspaceInner() {
           <NoteProperties />
           <PianoRoll />
         </section>
+        <Splitter orientation="vertical" invert label="Ширина боковой панели" value={ui.sideW} min={220}
+        getMax={() => Math.min(720, (gridRef.current?.clientWidth ?? 1200) - 360)}
+        onChange={(v) => setUi({ sideW: v })} onReset={() => setUi({ sideW: LAYOUT_DEFAULTS.sideW })} className="ws-split-side" />
+        <Splitter orientation="horizontal" invert label="Высота Piano Roll" value={ui.pianoH} min={150}
+        getMax={() => (gridRef.current?.clientHeight ?? 700) - 140}
+        onChange={(v) => setUi({ pianoH: v })} onReset={() => setUi({ pianoH: LAYOUT_DEFAULTS.pianoH })} className="ws-split-piano" />
       </div>
       {ui.toast && <div className={`toast ${ui.toast.kind}`} role="status" onClick={() => setUi({ toast: null })}>{ui.toast.text}</div>}
     </div>

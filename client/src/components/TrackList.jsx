@@ -2,7 +2,9 @@ import { memo } from 'react';
 import { useProjectDispatch, useProjectState } from '../context/ProjectContext.jsx';
 import { useUi } from '../context/UiContext.jsx';
 import { createTrack } from '../utils/model.js';
-import { FOOTER_H, LEFT_W, RULER_H, TRACK_H } from '../utils/layout.js';
+import { FOOTER_H, RULER_H, TRACK_H } from '../utils/layout.js';
+import { LAYOUT_DEFAULTS } from '../context/UiContext.jsx';
+import { Splitter } from './Splitter.jsx';
 
 const TrackHeader = memo(function TrackHeader({ track, selected, onSelect, dispatch }) {
   const patch = (p) => dispatch({ type: 'UPDATE_TRACK', id: track.id, patch: p });
@@ -54,7 +56,7 @@ export function TrackList() {
   };
 
   return (
-    <div className="track-list" style={{ width: LEFT_W }}>
+    <div className="track-list" style={{ width: ui.leftW }}>
       <div className="tl-corner" style={{ height: RULER_H }}>Дорожки</div>
       {project.tracks.map((t) => (
         <TrackHeader key={t.id} track={t} selected={t.id === ui.selectedTrackId} onSelect={select} dispatch={dispatch} />
@@ -63,6 +65,8 @@ export function TrackList() {
         <button className="btn small" onClick={() => add('midi')}>+ MIDI</button>
         <button className="btn small" onClick={() => add('audio')}>+ Аудио</button>
       </div>
+      <Splitter orientation="vertical" label="Ширина списка дорожек" value={ui.leftW} min={170} getMax={() => 520}
+      onChange={(v) => setUi({ leftW: v })} onReset={() => setUi({ leftW: LAYOUT_DEFAULTS.leftW })} className="in-list" />
     </div>
   );
 }

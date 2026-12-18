@@ -5,7 +5,7 @@ import { TrackList } from './TrackList.jsx';
 import { useProjectDispatch, useProjectState } from '../context/ProjectContext.jsx';
 import { useUi } from '../context/UiContext.jsx';
 import { useClipPlacement } from '../hooks/useClipPlacement.js';
-import { FOOTER_H, LEFT_W, RULER_H, TRACK_H } from '../utils/layout.js';
+import { FOOTER_H, RULER_H, TRACK_H } from '../utils/layout.js';
 import { PPQ, barTicks, beatTicks, clamp, projectTicks, secToTicks, ticksToSec } from '../utils/ticks.js';
 import { getPeaks, peakBucketSec } from '../utils/peaks.js';
 
@@ -300,7 +300,7 @@ export function Timeline() {
       ref={cv}
       className="timeline"
       left={<TrackList />}
-      leftWidth={LEFT_W}
+      leftWidth={ui.leftW}
       contentW={contentW}
       contentH={contentH}
       draw={draw}
