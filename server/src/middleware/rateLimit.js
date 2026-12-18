@@ -10,3 +10,13 @@ export const authLimiter = rateLimit({
   handler: (_req, res) =>
     res.status(429).json({ error: { code: 'too_many_requests', message: 'Слишком много попыток. Повторите позже' } }),
 });
+
+// Запросы к внешним сервисам: не более 30 в минуту с одного адреса (экономит квоту чужого API)
+export const integrationLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, res) =>
+    res.status(429).json({ error: { code: 'too_many_requests', message: 'Слишком много запросов. Повторите через минуту' } }),
+});

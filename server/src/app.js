@@ -5,6 +5,8 @@ import { config } from './config.js';
 import authRoutes from './routes/auth.js';
 import projectRoutes from './routes/projects.js';
 import sampleRoutes from './routes/samples.js';
+import notificationRoutes from './routes/notifications.js';
+import integrationRoutes from './routes/integrations.js';
 import { errorHandler, notFound } from './middleware/errors.js';
 
 export function createApp() {
@@ -20,6 +22,8 @@ export function createApp() {
   app.use('/api/auth', authRoutes);
   app.use('/api/projects', projectRoutes);
   app.use('/api/samples', sampleRoutes);
+  app.use('/api/notifications', notificationRoutes);
+  app.use('/api/integrations', integrationRoutes);
 
   app.use(notFound);
   app.use(errorHandler);

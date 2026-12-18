@@ -64,6 +64,7 @@ CREATE TABLE projects (
     CONSTRAINT ck_projects_len   CHECK (length_bars BETWEEN 1 AND 999)
 );
 CREATE INDEX ix_projects_user_updated ON projects (user_id, updated_at DESC);
+CREATE INDEX ix_projects_user_name ON projects (user_id, lower(name));
 
 CREATE TABLE tracks (
     track_id   uuid         NOT NULL,
@@ -177,6 +178,26 @@ CREATE TABLE track_effects (
     CONSTRAINT ck_te_params CHECK (jsonb_typeof(params) = 'object'),
     CONSTRAINT uq_track_effects_position UNIQUE (track_id, position) DEFERRABLE INITIALLY DEFERRED
 );
+
+-- Уведомления пользователя (хранятся, чтобы не пропасть, если вкладка была закрыта;
+-- в открытое приложение доставляются дополнительно через WebSocket)
+CREATE TABLE notifications (
+    notification_id bigint       GENERATED ALWAYS AS IDENTITY,
+    user_id         integer      NOT NULL,
+    notif_type      varchar(30)  NOT NULL,
+    title           varchar(150) NOT NULL,
+    body            varchar(500) NOT NULL DEFAULT '',
+    data            jsonb        NOT NULL DEFAULT '{}'::jsonb,
+    is_read         boolean      NOT NULL DEFAULT false,
+    created_at      timestamptz  NOT NULL DEFAULT now(),
+    CONSTRAINT pk_notifications PRIMARY KEY (notification_id),
+    CONSTRAINT fk_notifications_user FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE,
+    CONSTRAINT ck_notif_type CHECK (notif_type IN
+        ('welcome', 'project_created', 'project_deleted', 'sample_imported', 'system')),
+    CONSTRAINT ck_notif_data CHECK (jsonb_typeof(data) = 'object')
+);
+CREATE INDEX ix_notifications_user_created ON notifications (user_id, created_at DESC);
+CREATE INDEX ix_notifications_unread ON notifications (user_id) WHERE NOT is_read;
 
 -- ---------------------------------------------------------------------
 -- Справочные данные: встроенные синтезаторы (идентификаторы 1..4 зеркально

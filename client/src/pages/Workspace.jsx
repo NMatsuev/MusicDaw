@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api } from '../api/client.js';
+import { api, CLIENT_ID } from '../api/client.js';
 import { engine } from '../audio/AudioEngine.js';
 import { ProjectProvider, useProjectDispatch, useProjectRef, useProjectState } from '../context/ProjectContext.jsx';
 import { UiProvider, useUi } from '../context/UiContext.jsx';
@@ -13,15 +13,16 @@ import { NoteProperties } from '../components/NoteProperties.jsx';
 import { SynthPanel } from '../components/SynthPanel.jsx';
 import { EffectsPanel } from '../components/EffectsPanel.jsx';
 import { SamplesLibrary } from '../components/SamplesLibrary.jsx';
+import { FreesoundPanel } from '../components/FreesoundPanel.jsx';
 
-const TABS = [['synth', 'Синтезатор'], ['effects', 'Эффекты'], ['samples', 'Файлы']];
+const TABS = [['synth', 'Синтезатор'], ['effects', 'Эффекты'], ['samples', 'Файлы'], ['freesound', 'Freesound']];
 
 function WorkspaceInner() {
   const { id } = useParams();
   const { project } = useProjectState();
   const dispatch = useProjectDispatch();
   const ref = useProjectRef();
-  const { ui, setUi, uiRef } = useUi();
+  const { ui, setUi, uiRef, notify } = useUi();
   const { toggle } = usePlayback();
   const save = useSave();
   const [status, setStatus] = useState('loading'); // loading | ready | error
@@ -78,6 +79,17 @@ function WorkspaceInner() {
     return () => window.removeEventListener('keydown', onKey);
   }, [toggle, dispatch, ref, uiRef, setUi]);
 
+  // WebSocket: тот же проект сохранён в другой вкладке или на другом устройстве
+  useEffect(() => {
+    const onSaved = (e) => {
+      const m = e.detail;
+      if (m.clientId === CLIENT_ID || String(m.projectId) !== String(ref.current.project?.id)) return;
+      notify('Проект сохранён в другой вкладке или на другом устройстве. Если сохранить здесь, те изменения будут заменены.', 'warn');
+    };
+    window.addEventListener('daw:project-saved', onSaved);
+    return () => window.removeEventListener('daw:project-saved', onSaved);
+  }, [ref, notify]);
+
   // уведомления исчезают сами
   useEffect(() => {
     if (!ui.toast) return undefined;
@@ -110,6 +122,7 @@ function WorkspaceInner() {
           {ui.panel === 'synth' && <SynthPanel />}
           {ui.panel === 'effects' && <EffectsPanel />}
           {ui.panel === 'samples' && <SamplesLibrary />}
+          {ui.panel === 'freesound' && <FreesoundPanel />}
         </aside>
         <section className="ws-piano" aria-label="Piano Roll">
           <NoteProperties />

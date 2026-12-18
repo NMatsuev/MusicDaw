@@ -1,10 +1,32 @@
 import { query } from '../db/pool.js';
 
-export async function listByUser(userId) {
+// Допустимые поля сортировки (имена колонок не берутся из запроса напрямую — защита от SQL-инъекций)
+const SORT_COLUMNS = {
+  updated: 'updated_at',
+  created: 'created_at',
+  name: 'lower(name)',
+  bpm: 'bpm',
+  tracks: 'tracks_count',
+  notes: 'notes_count',
+};
+
+// Спецсимволы шаблона LIKE в строке поиска экранируются, чтобы «50%» искалось буквально
+const escapeLike = (s) => s.replace(/[\\%_]/g, (c) => '\\' + c);
+
+export async function listByUser(userId, { q, sort = 'updated', order = 'desc' } = {}) {
+  const column = SORT_COLUMNS[sort] ?? SORT_COLUMNS.updated;
+  const dir = order === 'asc' ? 'ASC' : 'DESC';
+  const params = [userId];
+  let where = 'user_id = $1';
+  if (q) {
+    params.push(`%${escapeLike(q)}%`);
+    where += ` AND name ILIKE $${params.length}`;
+  }
   const { rows } = await query(
-    `SELECT project_id AS id, name, bpm, time_signature, length_bars, tracks_count, notes_count, updated_at
-     FROM v_project_summary WHERE user_id = $1 ORDER BY updated_at DESC`,
-    [userId],
+    `SELECT project_id AS id, name, bpm, time_signature, length_bars, tracks_count, notes_count, created_at, updated_at
+     FROM v_project_summary WHERE ${where}
+     ORDER BY ${column} ${dir}, project_id ${dir}`,
+    params,
   );
   return rows;
 }

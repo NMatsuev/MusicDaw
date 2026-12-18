@@ -16,6 +16,29 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(100),
 });
 
+// Список проектов: поиск по названию и сортировка (GET /api/projects?q=&sort=&order=)
+export const PROJECT_SORT_FIELDS = ['updated', 'created', 'name', 'bpm', 'tracks', 'notes'];
+export const projectListQuery = z.object({
+  q: z.string().trim().max(100).optional().transform((v) => v || undefined),
+  sort: z.enum(PROJECT_SORT_FIELDS).default('updated'),
+  order: z.enum(['asc', 'desc']).default('desc'),
+});
+
+export const notificationListQuery = z.object({
+  unread: z.enum(['true', 'false', '1', '0']).default('false').transform((v) => v === 'true' || v === '1'),
+  limit: z.coerce.number().int().min(1).max(100).default(30),
+}).transform(({ unread, limit }) => ({ unreadOnly: unread, limit }));
+
+// Поиск звуков во внешнем каталоге Freesound
+export const FREESOUND_SORTS = ['score', 'duration_asc', 'duration_desc', 'downloads_desc', 'rating_desc', 'created_desc'];
+export const freesoundSearchQuery = z.object({
+  q: z.string().trim().min(1, 'введите запрос').max(100),
+  page: z.coerce.number().int().min(1).max(100).default(1),
+  sort: z.enum(FREESOUND_SORTS).default('score'),
+  maxDuration: z.coerce.number().min(1).max(600).default(30),
+});
+export const freesoundImportSchema = z.object({ soundId: z.coerce.number().int().positive() });
+
 export const createProjectSchema = z.object({ name: z.string().trim().min(1).max(100) });
 
 export const sampleMetaSchema = z.object({

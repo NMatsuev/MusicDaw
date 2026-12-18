@@ -7,6 +7,7 @@ import { useMidiRecording } from '../hooks/useMidiRecording.js';
 import { usePlayback } from '../hooks/usePlayback.js';
 import { barTicks, beatTicks, clamp } from '../utils/ticks.js';
 import { ExportDialog } from './ExportDialog.jsx';
+import { NotificationBell } from './NotificationBell.jsx';
 
 export function TransportBar({ onSave }) {
   const { project, dirty, saving } = useProjectState();
@@ -88,6 +89,7 @@ export function TransportBar({ onSave }) {
         <span className={`save-state ${dirty ? 'dirty' : ''}`}>{saving ? 'Сохранение…' : dirty ? 'Есть несохранённые изменения' : 'Сохранено'}</span>
         <button className="btn small" onClick={onSave} disabled={saving || !dirty}>Сохранить</button>
         <button className="btn small primary" onClick={() => setExporting(true)}>Экспорт</button>
+        <NotificationBell />
       </div>
       {exporting && <ExportDialog onClose={() => setExporting(false)} />}
     </header>

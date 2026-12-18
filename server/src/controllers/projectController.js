@@ -8,7 +8,7 @@ const idOf = (req) => {
 };
 
 export const list = async (req, res, next) => {
-  try { res.json(await projects.list(req.userId)); } catch (e) { next(e); }
+  try { res.json(await projects.list(req.userId, req.query)); } catch (e) { next(e); }
 };
 
 export const create = async (req, res, next) => {
@@ -23,7 +23,7 @@ export const get = async (req, res, next) => {
 };
 
 export const save = async (req, res, next) => {
-  try { res.json(await projects.save(req.userId, idOf(req), req.body)); } catch (e) { next(e); }
+  try { res.json(await projects.save(req.userId, idOf(req), req.body, req.clientId)); } catch (e) { next(e); }
 };
 
 export const remove = async (req, res, next) => {

@@ -10,7 +10,7 @@ import * as samples from '../repositories/sampleRepository.js';
 // multer отдаёт имя в latin1 — восстанавливаем UTF-8
 const fixName = (n) => Buffer.from(n, 'latin1').toString('utf8').slice(0, 255);
 
-export async function store(userId, projectId, file, meta) {
+export async function store(userId, projectId, file, meta, displayName = fixName(file.originalname)) {
   const mime = baseMime(file.mimetype);
   const ext = MIME_EXT[mime];
   // имя на диске формирует сервер (UUID): имя от пользователя в путь не попадает
@@ -23,10 +23,10 @@ export async function store(userId, projectId, file, meta) {
   try {
     const fileId = await withTransaction((client) =>
       samples.register(client, userId, projectId, {
-        name: fixName(file.originalname), path: relPath, mime, size: file.size,
+        name: displayName, path: relPath, mime, size: file.size,
         durationSec: meta.durationSec, sampleRate: meta.sampleRate, source: meta.source,
       }));
-    return { id: fileId, name: fixName(file.originalname), durationSec: meta.durationSec, source: meta.source };
+    return { id: fileId, name: displayName, durationSec: meta.durationSec, source: meta.source };
   } catch (err) {
     await fs.unlink(absPath).catch(() => {});
     throw err;

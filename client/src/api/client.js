@@ -1,5 +1,21 @@
 const BASE = '/api';
 
+// Идентификатор вкладки: сервер возвращает его в событиях, чтобы вкладка отличала свои сохранения от чужих
+export const CLIENT_ID = (() => {
+  try {
+    let id = sessionStorage.getItem('clientId');
+    if (!id) { id = crypto.randomUUID(); sessionStorage.setItem('clientId', id); }
+    return id;
+  } catch { return `tab-${Math.random().toString(36).slice(2, 12)}`; }
+})();
+
+const qs = (params) => {
+  const sp = new URLSearchParams();
+  for (const [k, v] of Object.entries(params || {})) if (v !== undefined && v !== null && v !== '') sp.set(k, String(v));
+  const s = sp.toString();
+  return s ? `?${s}` : '';
+};
+
 export class ApiError extends Error {
   constructor(status, code, message) {
     super(message);
@@ -9,7 +25,7 @@ export class ApiError extends Error {
 }
 
 async function request(path, { method = 'GET', body, form, raw } = {}) {
-  const headers = {};
+  const headers = { 'X-Client-Id': CLIENT_ID };
   const token = localStorage.getItem('token');
   if (token) headers.Authorization = `Bearer ${token}`;
   let payload;
@@ -35,7 +51,7 @@ async function request(path, { method = 'GET', body, form, raw } = {}) {
 export const api = {
   register: (data) => request('/auth/register', { method: 'POST', body: data }),
   login: (data) => request('/auth/login', { method: 'POST', body: data }),
-  listProjects: () => request('/projects'),
+  listProjects: (params) => request(`/projects${qs(params)}`), // { q, sort, order }
   createProject: (name) => request('/projects', { method: 'POST', body: { name } }),
   getProject: (id) => request(`/projects/${id}`),
   saveProject: (id, doc) => request(`/projects/${id}`, { method: 'PUT', body: doc }),
@@ -48,6 +64,17 @@ export const api = {
     form.append('file', blob, name); // поля данных — до файла
     return request(`/projects/${projectId}/samples`, { method: 'POST', form });
   },
+  // ---- уведомления ----
+  listNotifications: (params) => request(`/notifications${qs(params)}`),
+  markNotificationRead: (id) => request(`/notifications/${id}/read`, { method: 'PATCH' }),
+  markAllNotificationsRead: () => request('/notifications/read-all', { method: 'POST' }),
+  deleteNotification: (id) => request(`/notifications/${id}`, { method: 'DELETE' }),
+  clearNotifications: () => request('/notifications', { method: 'DELETE' }),
+  // ---- внешние сервисы ----
+  integrationsStatus: () => request('/integrations/status'),
+  searchFreesound: (params) => request(`/integrations/freesound/search${qs(params)}`),
+  importFreesound: (projectId, soundId) =>
+    request(`/projects/${projectId}/samples/import`, { method: 'POST', body: { soundId } }),
   async fetchSample(id) {
     const res = await request(`/samples/${id}`, { raw: true });
     return res.arrayBuffer();

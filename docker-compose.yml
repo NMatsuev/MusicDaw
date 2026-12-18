@@ -24,6 +24,14 @@ services:
       timeout: 5s
       retries: 12
 
+  # Локальный SMTP-сервер для разработки: перехватывает письма приложения, не отправляя их наружу.
+  # Веб-интерфейс со всеми письмами: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.21
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+
   server:
     build: ./server
     restart: unless-stopped
@@ -34,11 +42,23 @@ services:
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-12h}
       CLIENT_ORIGIN: http://localhost:${CLIENT_PORT:-8080}
       STORAGE_DIR: /app/storage
+      APP_URL: http://localhost:${CLIENT_PORT:-8080}
+      # интеграция: каталог звуков Freesound (ключ: https://freesound.org/apiv2/apply); пусто — функция отключена
+      FREESOUND_API_KEY: ${FREESOUND_API_KEY:-}
+      # интеграция: почта по SMTP (по умолчанию — Mailpit из этого файла; для реальной почты задайте свои значения)
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-Студия <no-reply@studio.local>}
     volumes:
       - samples:/app/storage
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_started
 
   client:
     build: ./client

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api/client.js';
 import { engine } from '../audio/AudioEngine.js';
 import { MicRecorder, listInputDevices } from '../audio/MicRecorder.js';
@@ -17,8 +17,23 @@ export function SamplesLibrary() {
   const [devices, setDevices] = useState([]);
   const [deviceId, setDeviceId] = useState('');
   const [recording, setRecording] = useState(false);
+  const [filter, setFilter] = useState('');
+  const [sort, setSort] = useState('added'); // added | name | duration
+  const [desc, setDesc] = useState(false);
   const rec = useRef(null);
   const recStart = useRef(0);
+
+  // поиск по названию и сортировка списка файлов проекта (выполняются на клиенте: список уже в памяти)
+  const files = useMemo(() => {
+    const needle = filter.trim().toLowerCase();
+    const list = project.audioFiles.filter((f) => !needle || f.name.toLowerCase().includes(needle));
+    const cmp = {
+      added: (a, b) => a.id - b.id,
+      name: (a, b) => a.name.localeCompare(b.name, 'ru', { sensitivity: 'base', numeric: true }),
+      duration: (a, b) => a.durationSec - b.durationSec,
+    }[sort];
+    return list.sort((a, b) => (desc ? -cmp(a, b) : cmp(a, b)));
+  }, [project.audioFiles, filter, sort, desc]);
 
   useEffect(() => () => { rec.current?.stream?.getTracks().forEach((t) => t.stop()); }, []);
 
@@ -85,9 +100,23 @@ export function SamplesLibrary() {
         </button>
       </div>
 
-      {!project.audioFiles.length && <p className="muted">Файлов пока нет. Загрузите WAV или MP3 либо запишите звук с микрофона.</p>}
+      {!project.audioFiles.length && <p className="muted">Файлов пока нет. Загрузите WAV или MP3, запишите звук с микрофона или найдите его во вкладке Freesound.</p>}
+      {project.audioFiles.length > 1 && (
+        <div className="row file-tools">
+          <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Поиск файла…"
+            aria-label="Поиск среди файлов проекта" maxLength={100} />
+          <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Сортировка файлов">
+            <option value="added">По добавлению</option>
+            <option value="name">По названию</option>
+            <option value="duration">По длительности</option>
+          </select>
+          <button className="chip" onClick={() => setDesc(!desc)} aria-label={desc ? 'По убыванию' : 'По возрастанию'}
+            title={desc ? 'По убыванию' : 'По возрастанию'}>{desc ? '↓' : '↑'}</button>
+        </div>
+      )}
+      {project.audioFiles.length > 1 && !files.length && <p className="muted">Среди файлов нет подходящих под «{filter}».</p>}
       <ul className="files">
-        {project.audioFiles.map((f) => (
+        {files.map((f) => (
           <li key={f.id} draggable
             onDragStart={(e) => { e.dataTransfer.setData('application/x-daw-file', String(f.id)); e.dataTransfer.effectAllowed = 'copy'; }}>
             <span className="file-name" title={f.name}>{f.name}</span>
